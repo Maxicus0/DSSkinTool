@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace SkinTool
 {
     /// <summary>
-    /// Adds one entry per pack to the codex: skins after their character's last unlocked skin, pets after the last unlocked pet.
+    /// Adds one entry per pack to the codex: skins at the end of their character's group, pets at the end of the list.
     /// The game's entry list is not changed, so its counts, rewards and save data stay as they were.
     /// </summary>
     [HarmonyPatch]
@@ -90,26 +90,16 @@ namespace SkinTool
             int Owner(int i) => Marshal.ReadInt32(items + i * 12, pets ? 8 : 4);
             var rows = new List<(int Index, SkinPack Pack)>();
             var placed = new HashSet<SkinPack>();
-            // Within a group (a character's skins, or all pets), unlocked packs go after the last unlocked entry.
-            int Section(int i) => pets ? 0 : Owner(i);
-            int SectionOf(SkinPack pack) => pets ? 0 : (int)pack.Character;
-            var lastUnlocked = new Dictionary<int, int>();
-            for (int i = 0; i < count; i++)
-                if (Unlocked(tab, Owner(i), Marshal.ReadInt32(items + i * 12, 8))) lastUnlocked[Section(i)] = i;
-
+            // After the locked entries too: a character's skins end with its packs, and the pet list with the pets.
             for (int i = 0; i < count; i++)
             {
                 rows.Add((i, null));
-                if (lastUnlocked.TryGetValue(Section(i), out int anchor) && anchor == i)
-                    foreach (var pack in packs)
-                        if (SectionOf(pack) == Section(i) && Unlocked(tab, (int)pack.Character, pack.BaseSkin)
-                            && placed.Add(pack)) rows.Add((-1, pack));
                 if (pets || (i + 1 < count && Owner(i + 1) == Owner(i))) continue;
                 foreach (var pack in packs)
-                    if (SectionOf(pack) == Owner(i) && placed.Add(pack)) rows.Add((-1, pack));   // locked
+                    if ((int)pack.Character == Owner(i) && placed.Add(pack)) rows.Add((-1, pack));
             }
             foreach (var pack in packs)
-                if (!placed.Contains(pack)) rows.Add((-1, pack));   // locked pets, and skins with nothing to go after
+                if (!placed.Contains(pack)) rows.Add((-1, pack));   // pets, and skins with nothing to go after
             states[tab] = State(tab, codex);
 
             Action<NSP.Codex_CharacterInfo_Button, int> fill = (button, index) =>

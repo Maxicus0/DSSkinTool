@@ -7,7 +7,7 @@ using HarmonyLib;
 
 namespace SkinTool
 {
-    [BepInPlugin("local.skintool", "SkinTool", "0.1.0")]
+    [BepInPlugin("local.skintool", "SkinTool", "0.2.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;
@@ -23,6 +23,7 @@ namespace SkinTool
             Patch("kills", typeof(Kills));
             Patch("pets", typeof(PetCells));
             Patch("names", typeof(EquippedNames));
+            Patch("plain names", typeof(PlainNames));
             Patch("menu", typeof(MenuSheets));
         }
 

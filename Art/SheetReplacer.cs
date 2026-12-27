@@ -17,6 +17,9 @@ namespace SkinTool
         static readonly Dictionary<int, string> applied = new();       // texture id -> file and save time now in it
         static readonly Dictionary<string, (string File, string Saved)> wanted = new(StringComparer.OrdinalIgnoreCase);
         static readonly HashSet<int> unmatched = new();                // textures no worn pack replaces
+        // Set on a texture that holds our pixels. The game unloads unused assets at every loading screen, and a
+        // sheet loaded again can come back with the same id but the game's own pixels, and without this flag.
+        const HideFlags Mark = HideFlags.DontSaveInEditor;   // no effect in the built game
         static bool stale = true;
         static float next;
 
@@ -77,14 +80,17 @@ namespace SkinTool
                     unmatched.Add(id);
                     if (!replaced) return;
                     if (originals.TryGetValue(id, out var old)) ImageConversion.LoadImage(texture, old);   // skin taken off
+                    texture.hideFlags &= ~Mark;
                     applied.Remove(id);
                     return;
                 }
                 var file = source.File;
                 var stamp = file + "|" + source.Saved;
-                if (replaced && current == stamp) return;   // saving the file again changes the stamp
+                // Saving the file again changes the stamp; loading the sheet again drops the mark.
+                if (replaced && current == stamp && (texture.hideFlags & Mark) != 0) return;
                 var bytes = File.ReadAllBytes(file);        // throws while an editor is writing: tried again
                 applied[id] = stamp;   // set now, so a bad file is not retried every frame
+                texture.hideFlags |= Mark;
                 if (!TextureIO.Size(bytes, out int width, out int height)
                     || (long)width * texture.height != (long)height * texture.width)
                 {

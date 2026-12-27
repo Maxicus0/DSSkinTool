@@ -66,7 +66,7 @@ namespace SkinTool
             Place(__instance);
         }
 
-        // Unlocked pack cells go right after the last unlocked game cell. Locked ones stay at the end.
+        // Pack cells go at the very end, after the locked ones.
         static void Place(NSP.Preset_SkinInfo menu)
         {
             var buttons = Marshal.ReadIntPtr(menu.Pointer + Buttons);   // List<SkinInfo_SkinButton>
@@ -78,21 +78,11 @@ namespace SkinTool
                 var button = new NSP.SkinInfo_SkinButton(Marshal.ReadIntPtr(items + i * IntPtr.Size));
                 if (button.gameObject.activeSelf) active.Add(button);
             }
-            // Buttons are reused, so first undo the order left from the last time.
-            foreach (var button in active) button.transform.SetAsLastSibling();
-
-            bool Unlocked(NSP.SkinInfo_SkinButton button)
-            {
-                var mark = Part(button, LockMark, p => new Component(p));
-                return mark == null || !mark.gameObject.activeSelf;
-            }
-            int last = -1;
+            // Buttons are reused, so the whole order is set again: the game's cells, then ours.
             foreach (var button in active)
-                if (!cells.ContainsKey(button.Pointer) && Unlocked(button))
-                    last = Math.Max(last, button.transform.GetSiblingIndex());
-            if (last < 0) return;
+                if (!cells.ContainsKey(button.Pointer)) button.transform.SetAsLastSibling();
             foreach (var button in active)
-                if (cells.ContainsKey(button.Pointer) && Unlocked(button)) button.transform.SetSiblingIndex(++last);
+                if (cells.ContainsKey(button.Pointer)) button.transform.SetAsLastSibling();
         }
 
         // Buttons are reused, so a refilled one stops being ours.
@@ -149,6 +139,7 @@ namespace SkinTool
         [HarmonyPostfix]
         static void Name(CharacterName __0, int __1, ref string __result)
         {
+            if (PlainNames.Drawing) return;
             var pack = Shows(__0, __1) ? shown : null;
             if (EquippedNames.Drawing)
             {
@@ -163,6 +154,18 @@ namespace SkinTool
         static void Info(CharacterName __0, int __1, ref string __result)
         {
             if (Shows(__0, __1)) __result = shown.Description;
+        }
+
+        // The cell touched last only matters on the screen it is on. Kept longer, its pack's name and text
+        // would be given for the base skin or pet after leaving that screen.
+        [HarmonyPatch(typeof(GameManager), nameof(GameManager.LoadingSceneStart))]
+        static class LeavingScene
+        {
+            static void Prefix()
+            {
+                shown = null;
+                PetCells.Shown = null;
+            }
         }
 
         // The game may return early when the ID has not changed, so redraw the marks here.

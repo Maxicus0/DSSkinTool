@@ -43,22 +43,6 @@ namespace SkinTool
             return mark != IntPtr.Zero && new Component(mark).gameObject.activeSelf;
         }
 
-        // Unlocked custom pets go right after the game's last unlocked one. Locked ones stay at the end.
-        static void Place(IntPtr buttons)
-        {
-            var items = Marshal.ReadIntPtr(buttons + 16) + 32;
-            int last = -1;
-            for (int i = 0; i < Marshal.ReadInt32(buttons + 24); i++)
-            {
-                var button = new NSP.PetInfo_PetButton(Marshal.ReadIntPtr(items + i * IntPtr.Size));
-                if (button.gameObject.activeSelf && !Locked(button))
-                    last = Math.Max(last, button.transform.GetSiblingIndex());
-            }
-            if (last < 0) return;
-            foreach (var pack in PackList.Pets)
-                if (!Locked(copies[pack.Id])) copies[pack.Id].transform.SetSiblingIndex(++last);
-        }
-
         [HarmonyPatch(typeof(NSP.Preset_PetInfo), "Init")]
         [HarmonyPostfix]
         static void Add(NSP.Preset_PetInfo __instance)
@@ -83,7 +67,6 @@ namespace SkinTool
                 button.transform.SetAsLastSibling();
                 button.Init(pack.BaseSkin);
             }
-            Place(buttons);
         }
 
         internal static void Refresh()

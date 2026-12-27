@@ -15,7 +15,7 @@ For another game folder: build.bat "E:\path\to\DUNGEON SLASHER"
 The skin's ID is the id= line in skin.txt. It must be filled in, unique, without spaces and not 0.
 New, edited and removed skin folders and PNGs are picked up within about a second (the game is told by the
 system about changes, so nothing is polled).
-The portrait is cut from your sheets automatically. Each skin also gets an entry in the codex's skin tab, after that character's last unlocked skin.
+The portrait is cut from your sheets automatically. Each skin also gets an entry in the codex's skin tab, at the end of that character's skins, after the locked ones.
 The preset screen's skin list is ordered the same way.
 
 ## Kill counts
@@ -36,8 +36,7 @@ example id=FrostWolf. The pack is not loaded until you do.
 ## Pets
 Take the pet out and press F3. You get Export\Pet <number> with pet.txt (character=pet) and textures.
 Copy it into Skins and edit it like a skin. It gets its own cell on the preset screen's pet list and an
-entry in the codex's pet tab. In both places it comes after the last unlocked pet (at the very end while its
-base pet is still locked). Picking the game's own cell takes the custom pet off.
+entry in the codex's pet tab. In both places it comes at the very end, after the locked pets. Picking the game's own cell takes the custom pet off.
 
 ## Source layout
 - Core: plugin entry, per-frame loop, logging
