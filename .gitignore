@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.dll
+*.pdb
+*.tmp
+*.log
+*.zip
+# game files and dumps must not be published
+IsilDumpDS/
+interop/
